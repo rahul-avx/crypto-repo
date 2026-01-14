@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   run-pqc-assessment:
-    runs-on: [self-hosted]
+    runs-on: [self-hosted, linux]
 
     steps:
       # -------------------------------
@@ -27,38 +27,38 @@ jobs:
       # Validate the checkout folder
       # -------------------------------
       - name: Validate Input Folder
-        shell: powershell
+        shell: bash
         run: |
-          Write-Host "Checking current directory contents..."
-          Get-ChildItem -Force
+          echo "Checking current directory contents..."
+          ls -la
 
-          if (-not (Test-Path "./")) {
-            Write-Error "Checkout folder missing!"
+          if [ ! -d "." ]; then
+            echo "Checkout folder missing!"
             exit 1
-          }
+          fi
 
       # -------------------------------
       # Prepare output folder
       # -------------------------------
       - name: Prepare Output Folder
-        shell: powershell
+        shell: bash
         run: |
-          Write-Host "Creating output folder..."
-          New-Item -ItemType Directory -Force -Path "output-folder" | Out-Null
-          Write-Host "Output-folder created."
+          echo "Creating output folder..."
+          mkdir -p output-folder
+          echo "output-folder created."
 
       # -------------------------------
       # Run PQC Assessment Tool
       # -------------------------------
       - name: Run PQC_Assessment Executable
-        shell: powershell
+        shell: bash
         run: |
-          Write-Host "Running PQC Tool..."
-          & "C:\code-scan-agent-windows-validation\code-scan-agent.exe" `
-              --input-folder "." `
-              --output-folder ".\output-folder" `
-              --key "C:\code-scan-agent-windows-validation\secret.key" `
-              --config "C:\code-scan-agent-windows-validation\config.ini"
+          echo "Running PQC Tool..."
+          /opt/code-scan-agent/code-scan-agent \
+            --input-folder "." \
+            --output-folder "./output-folder" \
+            --key "/opt/code-scan-agent/secret.key" \
+            --config "/opt/code-scan-agent/config.ini"
 
       # -------------------------------
       # Upload CBOM Artifact
@@ -74,15 +74,17 @@ jobs:
       # -------------------------------
       - name: Find SARIF file
         id: find_sarif
-        shell: powershell
+        shell: bash
         run: |
-          $sarif = Get-ChildItem -Path "output-folder" -Filter *.sarif -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $sarif) {
-            Write-Error "No SARIF file found in output-folder"
+          sarif=$(find output-folder -maxdepth 1 -name "*.sarif" | head -n 1)
+
+          if [ -z "$sarif" ]; then
+            echo "No SARIF file found in output-folder"
             exit 1
-          }
-          Write-Host "Found SARIF file: $($sarif.FullName)"
-          echo "sarif_path=$($sarif.FullName)" >> $env:GITHUB_OUTPUT
+          fi
+
+          echo "Found SARIF file: $sarif"
+          echo "sarif_path=$sarif" >> "$GITHUB_OUTPUT"
 
       # -------------------------------
       # Upload SARIF to Security Dashboard
