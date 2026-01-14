@@ -54,11 +54,11 @@ jobs:
         shell: bash
         run: |
           echo "Running PQC Tool..."
-          /opt/code-scan-agent/code-scan-agent \
+          /opt/code-scan/code-scan-agent \
             --input-folder "." \
             --output-folder "./output-folder" \
-            --key "/opt/code-scan-agent/secret.key" \
-            --config "/opt/code-scan-agent/config.ini"
+            --key "/opt/code-scan/secret.key" \
+            --config "/opt/code-scan/config.ini"
 
       # -------------------------------
       # Upload CBOM Artifact
